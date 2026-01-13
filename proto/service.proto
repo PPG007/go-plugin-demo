@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package myplugin.proto;
+
+option go_package = "myplugin/proto";
+
+// Empty request and response
+message EmptyRequest {
+
+}
+
+// String response
+message StringResponse {
+  string value = 1;
+}
+
+// Greeter service definition
+service Greeter {
+    // Say hello
+  rpc SayHello(EmptyRequest) returns (StringResponse);
+}
