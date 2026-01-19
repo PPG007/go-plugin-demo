@@ -31,6 +31,7 @@ func main() {
 		HandshakeConfig: shared.Handshake,
 		Plugins: plugin.PluginSet{
 			"greeter": &PluginServer{},
+			"proxy":   NewSSHProtocolServer(),
 		},
 		GRPCServer: plugin.DefaultGRPCServer,
 	})

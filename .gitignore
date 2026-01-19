@@ -1,0 +1,36 @@
+# 编译产物
+xray-ssh-proxy
+plugin/hello
+test_plugin
+
+# Go 相关
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 配置文件（包含敏感信息）
+config.go
+
+# 日志
+*.log
+
+# 临时文件
+tmp/
+temp/
+
+# Python
+plugin-python/__pycache__/
+*.pyc
+*.pyo

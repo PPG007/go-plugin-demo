@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"io"
+	"log"
 	"myplugin/proto"
 	"myplugin/shared"
+	"myplugin/ssh"
 	"os/exec"
 
 	"github.com/hashicorp/go-hclog"
@@ -14,10 +16,13 @@ import (
 
 type GrpcClient struct {
 	plugin.Plugin
-	client proto.GreeterClient
+	service string
 }
 
 func (p *GrpcClient) GRPCClient(ctx context.Context, broker *plugin.GRPCBroker, conn *grpc.ClientConn) (interface{}, error) {
+	if p.service == "proxy" {
+		return ssh.NewSSHProtocolServiceClient(conn), nil
+	}
 	return proto.NewGreeterClient(conn), nil
 }
 
@@ -29,9 +34,10 @@ func main() {
 	hclog.DefaultOutput = io.Discard
 	client := plugin.NewClient(&plugin.ClientConfig{
 		HandshakeConfig: shared.Handshake,
-		Cmd:             exec.Command("python", "plugin-python/plugin.py"),
+		Cmd:             exec.Command("plugin/proxy"),
 		Plugins: plugin.PluginSet{
-			"greeter": &GrpcClient{},
+			"greeter": &GrpcClient{service: "greeter"},
+			"proxy":   &GrpcClient{service: "proxy"},
 		},
 		AllowedProtocols: []plugin.Protocol{
 			plugin.ProtocolGRPC,
@@ -56,4 +62,21 @@ func main() {
 	}
 
 	println("Response from plugin:", resp.Value)
+
+	raw, err = rpcClient.Dispense("proxy")
+	if err != nil {
+		panic(err)
+	}
+	proxy, err := shared.NewProxyServer(raw.(ssh.SSHProtocolServiceClient), "192.168.5.21:22")
+	if err != nil {
+		panic(err)
+	}
+
+	if err := proxy.Initialize("user", "123456"); err != nil {
+		log.Fatalf("初始化失败: %v", err)
+	}
+
+	if err := proxy.StartSOCKS5("127.0.0.1:8888"); err != nil {
+		log.Fatalf("启动 SOCKS5 失败:  %v", err)
+	}
 }

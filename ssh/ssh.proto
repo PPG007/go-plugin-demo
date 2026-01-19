@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package myplugin.ssh;
+
+option go_package = "myplugin/ssh";
+
+// SSH 协议代理服务
+service SSHProtocolService {
+    // 初始化 SSH 会话（完成握手）
+    rpc InitializeSession(InitializeSessionRequest) returns (InitializeSessionResponse);
+
+    // SSH 底层数据传输（用于握手和保持连接）
+    rpc SSHTransport(stream TransportPacket) returns (stream TransportPacket);
+
+    // 打开端口转发通道
+    rpc OpenForward(OpenForwardRequest) returns (OpenForwardResponse);
+
+    // 转发数据传输
+    rpc ForwardData(stream ForwardPacket) returns (stream ForwardPacket);
+}
+
+message InitializeSessionRequest {
+    string user = 1;
+    string password = 2;
+    bytes private_key = 3;
+    string passphrase = 4;
+}
+
+message InitializeSessionResponse {
+    bool success = 1;
+    string session_id = 2;
+    string error_message = 3;
+}
+
+message TransportPacket {
+    string session_id = 1;
+    bytes data = 2;
+    bool ready = 3;  // 标识 SSH 连接是否就绪
+}
+
+message OpenForwardRequest {
+    string session_id = 1;
+    string remote_host = 2;
+    uint32 remote_port = 3;
+}
+
+message OpenForwardResponse {
+    bool success = 1;
+    string forward_id = 2;
+    string error_message = 3;
+}
+
+message ForwardPacket {
+    string forward_id = 1;
+    bytes data = 2;
+    bool eof = 3;
+}
